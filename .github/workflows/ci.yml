@@ -13,13 +13,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Alire and GNAT 16 toolchain
-        uses: alire-project/setup-alire@v4
+      - name: Set up Alire and GNAT toolchain
+        uses: alire-project/setup-alire@v5
         with:
-          toolchain: gnat_native^16.0,gprbuild
+          version: "2.1.0"
+          toolchain: "gnat_native gprbuild"
 
       - name: Build static debug library and run test suite
         run: |
+          gnat --version && gprbuild --version
           gprbuild -p -j0 -P tests/posix_utils_tests.gpr
           ./tests/bin/test_runner
 
