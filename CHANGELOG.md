@@ -22,5 +22,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Posix_Utils.SystemD` and `Posix_Utils.SystemD.NetworkD`: argument-vector `systemctl`/`hostnamectl`/`timedatectl` wrappers and `.network` config parser/writer.
 - `Posix_Utils.Certificates`: pure-Ada/SPARK X.509 CA & leaf certificate generation (`Ed25519`, `ECDSA_P256`, `ECDSA_P384`, `ML_DSA_44`, `ML_DSA_65`, `ML_DSA_87`), SANs, CN/hostname matching, and signature verification backed by vendored `SPARKTLS` / `SPARKx509` / `SPARKTLSCrypto-Lite` (zero OpenSSL dependency).
 - Vendored dependency snapshot and provenance manifest (`vendor/manifest.toml`) plus standalone GPR config files (`vendor/*/config/*_config.gpr`, `vendor/sparktls_pki.gpr`).
-- Self-contained test suite (`tests/posix_utils_tests.gpr`, `tests/src/test_runner.adb`).
+- Self-contained test suite (`tests/posix_utils_tests.gpr`, `tests/src/test_runner.adb`), plus privileged root/systemd QEMU VM test runner (`tests/src/privileged_test_runner.adb`, `tests/vm/run_privileged_vm_tests.sh`).
 - `0BSD` license (`LICENSE`).

@@ -51,6 +51,12 @@ gprbuild -p -P tests/posix_utils_tests.gpr
 ./tests/bin/test_runner
 ```
 
+#### Privileged QEMU VM Test Suite
+Root-only and systemd-dependent paths (`Adjust_Clock`/`Set_Clock`, `AF_PACKET`, `Drop_Privileges_Permanent`, `Daemonize`, `Change_Ownership`, and `SystemD` unit/hostname/time controls) are tested in an isolated Ubuntu 24.04 QEMU VM using `tests/bin/privileged_test_runner`:
+```sh
+./tests/vm/run_privileged_vm_tests.sh ./tests/bin/privileged_test_runner
+```
+
 ### Build Vendored SPARKTLS Stack Standalone (Optional)
 Vendored TLS/crypto crates (`SPARKTLS` with `SPARKTLSCrypto-Lite` as drop-in) are tracked in [`vendor/manifest.toml`](vendor/manifest.toml) and built automatically by `posix_utils.gpr`, or standalone without Alire:
 ```sh

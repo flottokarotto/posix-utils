@@ -5,7 +5,7 @@ project Posix_Utils_Tests is
    for Source_Dirs use ("src");
    for Object_Dir use "obj";
    for Exec_Dir use "bin";
-   for Main use ("test_runner.adb");
+   for Main use ("test_runner.adb", "privileged_test_runner.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use

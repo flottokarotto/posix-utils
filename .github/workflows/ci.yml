@@ -32,7 +32,48 @@ jobs:
           gprbuild -p -j0 -P tests/posix_utils_tests.gpr
           ./tests/bin/test_runner
 
+      - name: Upload privileged test runner
+        uses: actions/upload-artifact@v4
+        with:
+          name: privileged-test-runner
+          path: tests/bin/privileged_test_runner
+          retention-days: 1
+
       - name: Build relocatable release library
         run: |
           gprclean -r -P posix_utils.gpr
           gprbuild -p -j0 -P posix_utils.gpr -XLIBRARY_TYPE=relocatable -XPOSIX_UTILS_BUILD_MODE=release
+
+  privileged-vm-tests:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download privileged test runner
+        uses: actions/download-artifact@v4
+        with:
+          name: privileged-test-runner
+          path: tests/bin
+
+      - name: Install QEMU and disk image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils xorriso e2fsprogs curl
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
+
+      - name: Cache Ubuntu 24.04 cloud image
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/posix-utils-vm
+          key: ubuntu-noble-cloudimg-v1
+
+      - name: Run privileged test suite in QEMU VM
+        run: |
+          chmod +x tests/bin/privileged_test_runner tests/vm/run_privileged_vm_tests.sh
+          VM_IMAGE_CACHE="$HOME/.cache/posix-utils-vm/noble-server-cloudimg-amd64.img" \
+            ./tests/vm/run_privileged_vm_tests.sh ./tests/bin/privileged_test_runner
