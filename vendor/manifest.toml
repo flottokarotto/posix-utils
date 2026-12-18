@@ -1,0 +1,143 @@
+# Vendored Dependency Manifest for SPARKTLS & Transitive Crates
+# Generated: 2026-12-18T08:50:00Z
+schema_version = 1
+vendor_dir = "vendor"
+gpr_project_path = [
+  "vendor/libkeccak",
+  "vendor/sparknacl",
+  "vendor/sparkx509",
+  "vendor/sparktlscrypto",
+  "vendor/sparkmlkem",
+  "vendor/sparkmldsa",
+  "vendor/sparkentropy",
+  "vendor/sparktls",
+]
+
+[[dependencies]]
+name = "sparktls"
+upstream_name = "SPARKTLS"
+path = "vendor/sparktls"
+gpr_file = "vendor/sparktls/sparktls.gpr"
+repository = "https://github.com/docandrew/SPARKTLS.git"
+ref = "main"
+commit = "1422b9efa8a43b2e60e18c035ca1b9740d07fe8c"
+commit_date = "2026-12-15T20:37:17-07:00"
+commit_subject = "Merge pull request #32 from docandrew/feat/pre-beta-hardening"
+version = "0.0.0"
+license = "BSD-3-Clause"
+depends_on = [
+  "sparknacl",
+  "sparkx509",
+  "sparktlscrypto",
+  "sparkmlkem",
+  "sparkmldsa",
+  "sparkentropy",
+]
+notes = "Standalone config/sparktls_config.gpr generated for Alire-free gprbuild."
+
+[[dependencies]]
+name = "sparktlscrypto"
+upstream_name = "SPARKTLSCrypto-Lite"
+drop_in_for = "https://github.com/docandrew/sparktlscrypto"
+path = "vendor/sparktlscrypto"
+gpr_file = "vendor/sparktlscrypto/sparktlscrypto.gpr"
+repository = "https://github.com/flottokarotto/SPARKTLSCrypto-Lite.git"
+ref = "master"
+commit = "4d0d7762f16fba87df6c09cde388a4217f64079a"
+commit_date = "2026-12-18T08:42:50+01:00"
+commit_subject = "fix(tests): skip Run and Scan frames in residue_scan"
+version = "0.0.1"
+license = "BSD-3-Clause"
+depends_on = ["sparknacl"]
+notes = "Drop-in replacement for docandrew/sparktlscrypto; standalone config/sparktlscrypto_lite_config.gpr generated for Alire-free gprbuild."
+
+[[dependencies]]
+name = "sparkx509"
+upstream_name = "sparkx509"
+path = "vendor/sparkx509"
+gpr_file = "vendor/sparkx509/sparkx509.gpr"
+repository = "https://github.com/docandrew/sparkx509.git"
+ref = "master"
+commit = "b12974fb66cd4c69ceca4f1d040ec4a4fc1d269c"
+commit_date = "2026-12-15T16:45:19-07:00"
+commit_subject = "Merge pull request #15 from docandrew/feat/pre-beta-hardening"
+version = "0.0.1"
+license = "BSD-3-Clause"
+depends_on = []
+notes = "Standalone config/sparkx509_config.gpr generated for Alire-free gprbuild."
+
+[[dependencies]]
+name = "sparkmlkem"
+upstream_name = "sparkmlkem"
+path = "vendor/sparkmlkem"
+gpr_file = "vendor/sparkmlkem/sparkmlkem.gpr"
+repository = "https://github.com/docandrew/sparkmlkem.git"
+ref = "master"
+commit = "de70142b35ccedb30d7cbc2e9bd9b831319a299f"
+commit_date = "2026-12-14T21:36:17-07:00"
+commit_subject = "Merge pull request #4 from docandrew/feat/pre-beta-hardening"
+version = "0.0.1"
+license = "Apache-2.0"
+depends_on = ["libkeccak"]
+notes = "Standalone config/sparkmlkem_config.gpr generated for Alire-free gprbuild."
+
+[[dependencies]]
+name = "sparkmldsa"
+upstream_name = "sparkmldsa"
+path = "vendor/sparkmldsa"
+gpr_file = "vendor/sparkmldsa/sparkmldsa.gpr"
+repository = "https://github.com/docandrew/sparkmldsa.git"
+ref = "master"
+commit = "49b69d33676fb87c4fd6172201ce895411d8c0b7"
+commit_date = "2026-12-14T21:49:07-07:00"
+commit_subject = "Merge pull request #2 from docandrew/feat/pre-beta-hardening"
+version = "0.0.1"
+license = "BSD-3-Clause"
+depends_on = ["libkeccak"]
+notes = "Standalone config/sparkmldsa_config.gpr generated for Alire-free gprbuild."
+
+[[dependencies]]
+name = "sparkentropy"
+upstream_name = "sparkentropy"
+path = "vendor/sparkentropy"
+gpr_file = "vendor/sparkentropy/sparkentropy.gpr"
+repository = "https://github.com/docandrew/sparkentropy.git"
+ref = "main"
+commit = "3b6bc3587919429f7c0f4a9ce485cc85c5cdaf2e"
+commit_date = "2026-12-14T20:48:55-07:00"
+commit_subject = "Merge pull request #5 from docandrew/feat/pre-beta-hardening"
+version = "0.0.1"
+license = "BSD-3-Clause"
+depends_on = ["libkeccak"]
+notes = "Standalone config/sparkentropy_config.gpr generated for Alire-free gprbuild."
+
+[[dependencies]]
+name = "sparknacl"
+upstream_name = "SPARKNaCl"
+path = "vendor/sparknacl"
+gpr_file = "vendor/sparknacl/sparknacl.gpr"
+repository = "https://github.com/rod-chapman/sparknacl.git"
+ref = "alire-index:4.0.1"
+commit = "8e3cc2e6a67826cbfb1e36559238e03cb024a706"
+commit_date = "2025-03-13T10:28:41Z"
+commit_subject = "Sha384 (#38)"
+version = "4.0.0"
+alire_index_version = "4.0.1"
+license = "BSD-3-Clause"
+depends_on = []
+notes = "Pinned to exact commit referenced by Alire community index sparknacl=4.0.1."
+
+[[dependencies]]
+name = "libkeccak"
+upstream_name = "libkeccak"
+path = "vendor/libkeccak"
+gpr_file = "vendor/libkeccak/libkeccak.gpr"
+repository = "https://github.com/damaki/libkeccak.git"
+ref = "alire-index:3.0.0"
+commit = "f33be1c8120196d90f600b14d669b11d16149bf9"
+commit_date = "2022-06-05T13:55:00+01:00"
+commit_subject = "Bump version to 3.0.0"
+version = "3.0.0"
+license = "BSD-3-Clause"
+depends_on = []
+notes = "Pinned to exact commit referenced by Alire community index libkeccak=3.0.0; standalone config/libkeccak_config.gpr generated for Alire-free gprbuild."

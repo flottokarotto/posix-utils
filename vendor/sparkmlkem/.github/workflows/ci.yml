@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    env:
+      ALR_NON_INTERACTIVE: "1"
+      NO_COLOR: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    name: check (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    steps:
+      # actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+
+      # DeterminateSystems/nix-installer-action@v16
+      - uses: DeterminateSystems/nix-installer-action@e50d5f73bfe71c2dd0aa4218de8f4afa59f8f81d
+
+      - uses: alire-project/setup-alire@8398015c233537c928d12293d46c0dcecb54434c # v5
+        if: matrix.arch == 'aarch64'
+        with:
+          version: "2.1.0"
+          toolchain: "gnat_native gprbuild"
+
+      - name: Build and known-answer tests
+        run: nix develop --command bash ci/check.sh
+
+  #  Proof is the LOCAL pre-commit gate (ci/proof.sh), as in every sibling
+  #  crate: gnatprove is not in the nix shell (alire fetches the gnatprove
+  #  crate on demand, which a fresh runner may not manage), and full proofs
+  #  are a poor fit for a 4-core runner. Kept runnable by hand.
+  proof:
+    if: github.event_name == 'workflow_dispatch'
+    env:
+      ALR_NON_INTERACTIVE: "1"
+      NO_COLOR: "1"
+    runs-on: ubuntu-24.04
+    steps:
+      # actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+
+      # DeterminateSystems/nix-installer-action@v16
+      - uses: DeterminateSystems/nix-installer-action@e50d5f73bfe71c2dd0aa4218de8f4afa59f8f81d
+
+      - name: SPARK proof
+        run: nix develop --command bash ci/proof.sh
+
+  ctgrind:
+    env:
+      ALR_NON_INTERACTIVE: "1"
+      NO_COLOR: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    name: ctgrind (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    steps:
+      # actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+
+      # DeterminateSystems/nix-installer-action@v16
+      - uses: DeterminateSystems/nix-installer-action@e50d5f73bfe71c2dd0aa4218de8f4afa59f8f81d
+
+      - uses: alire-project/setup-alire@8398015c233537c928d12293d46c0dcecb54434c # v5
+        if: matrix.arch == 'aarch64'
+        with:
+          version: "2.1.0"
+          toolchain: "gnat_native gprbuild"
+
+      - name: Constant-time ctgrind checks
+        run: nix develop --command bash ci/timing.sh ctgrind

@@ -1,0 +1,19 @@
+# Legacy sources (kept locally, excluded from repository)
+legacy/
+
+# GPR / Ada / C build artifacts
+obj/
+lib/
+tests/obj/
+tests/bin/
+
+*.o
+*.ali
+*.a
+*.so
+*.so.*
+*.lexch
+*.bexch
+b__*
+*.stderr
+*.stdout

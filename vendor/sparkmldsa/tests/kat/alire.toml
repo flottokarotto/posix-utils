@@ -1,0 +1,10 @@
+name = "sparkmldsa_kat"
+version = "0.0.0"
+description = "Known-answer, ACVP, and OpenSSL interop tests for SPARKMLDSA"
+project-files = ["kat.gpr"]
+
+[[depends-on]]
+sparkmldsa = "*"
+
+[[pins]]
+sparkmldsa = { path = "../.." }

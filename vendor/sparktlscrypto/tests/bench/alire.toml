@@ -1,0 +1,10 @@
+name = "sparktlscrypto_bench"
+version = "0.0.0"
+description = "Cycle counts for the SPARKTLSCrypto-Lite public-key primitives"
+project-files = ["bench.gpr"]
+
+[[depends-on]]
+sparktlscrypto_lite = "*"
+
+[[pins]]
+sparktlscrypto_lite = { path = "../.." }

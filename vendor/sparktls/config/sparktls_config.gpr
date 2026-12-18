@@ -1,0 +1,18 @@
+--  Standalone GPR config (replaces Alire-generated config)
+with "../../sparknacl/sparknacl.gpr";
+with "../../sparkx509/sparkx509.gpr";
+with "../../sparktlscrypto/sparktlscrypto.gpr";
+with "../../sparkmlkem/sparkmlkem.gpr";
+with "../../sparkmldsa/sparkmldsa.gpr";
+with "../../sparkentropy/sparkentropy.gpr";
+
+abstract project Sparktls_Config is
+   Crate_Version := "0.0.0";
+   Crate_Name := "sparktls";
+   Alire_Host_OS := "linux";
+   Alire_Host_Arch := external ("HOST_ARCH", "x86_64");
+   Alire_Host_Distro := "ubuntu";
+
+   type Build_Profile_Kind is ("release", "validation", "development");
+   Build_Profile : Build_Profile_Kind := "release";
+end Sparktls_Config;

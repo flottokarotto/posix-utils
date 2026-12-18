@@ -1,0 +1,10 @@
+name = "sparkmldsa_timing"
+version = "0.0.0"
+description = "Constant-time (ctgrind + dudect) harnesses for SPARKMLDSA"
+project-files = ["timing.gpr"]
+
+[[depends-on]]
+sparkmldsa = "*"
+
+[[pins]]
+sparkmldsa = { path = "../.." }

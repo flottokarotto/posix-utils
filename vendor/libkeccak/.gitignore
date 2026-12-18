@@ -1,0 +1,11 @@
+out/
+obj/
+lib/
+alire/
+config/
+bin/
+doc/
+gnatinspect.db
+# Keep standalone GPR config files tracked
+!config/
+!config/*_config.gpr

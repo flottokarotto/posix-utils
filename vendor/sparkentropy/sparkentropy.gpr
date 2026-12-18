@@ -1,0 +1,35 @@
+with "config/sparkentropy_config.gpr";
+
+project SPARKEntropy is
+   type Host_Arch_Type is ("x86_64", "aarch64", "unsupported");
+   Host_Arch : Host_Arch_Type :=
+     external ("SPARKENTROPY_HOST_ARCH", "x86_64");
+
+   Timer_Source_Dirs := ("src/timer/x86_64");
+
+   case Host_Arch is
+      when "aarch64" =>
+         Timer_Source_Dirs := ("src/timer/aarch64");
+      when "x86_64" =>
+         Timer_Source_Dirs := ("src/timer/x86_64");
+      when others =>
+         Timer_Source_Dirs := ("src/timer/unsupported");
+   end case;
+
+   for Source_Dirs use ("src") & Timer_Source_Dirs;
+   for Object_Dir use "obj";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      --  -fno-tree-vrp: GCC's value-range propagation miscompiles code of this
+      --  kind in GNAT 15.2 and 16.1 (measured 2026-09-24 on SPARKNaCl SHA-256
+      --  at -O2). sparkentropy-noise.adb stays at -O0 so the jitter loop is
+      --  never collapsed by optimisation.
+      for Default_Switches ("Ada") use
+        ("-O2", "-g", "-gnatwa", "-gnatQ", "-gnatw.X", "-fno-tree-vrp",
+         "-fzero-call-used-regs=used", "-fstrub=all");
+      for Switches ("sparkentropy-noise.adb") use
+        ("-O0", "-g", "-gnatwa", "-gnatQ", "-gnatw.X",
+         "-fzero-call-used-regs=used", "-fstrub=all");
+   end Compiler;
+end SPARKEntropy;

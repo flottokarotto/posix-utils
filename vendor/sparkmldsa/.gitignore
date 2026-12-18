@@ -1,0 +1,25 @@
+obj/
+lib/
+bin/
+alire/
+config/
+gnatprove-run.txt
+tests/*/obj/
+tests/*/bin/
+tests/*/alire/
+tests/*/config/
+tests/kat/vectors/
+*.a
+*.o
+*.ali
+*.bexch
+*.cswi
+*.lexch
+*.stderr
+*.stdout
+*.bak
+*.su
+
+# Keep standalone GPR config files tracked
+!config/
+!config/*_config.gpr

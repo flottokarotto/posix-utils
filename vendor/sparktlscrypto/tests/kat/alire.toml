@@ -1,0 +1,10 @@
+name = "sparktlscrypto_kat"
+version = "0.0.0"
+description = "CAVP and Wycheproof KATs for SPARKTLSCrypto-Lite (HMAC_DRBG, AES-GCM)"
+project-files = ["kat.gpr"]
+
+[[depends-on]]
+sparktlscrypto_lite = "*"
+
+[[pins]]
+sparktlscrypto_lite = { path = "../.." }

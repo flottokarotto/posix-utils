@@ -1,0 +1,21 @@
+with "../../sparkmldsa.gpr";
+
+project Diff_Fuzz_Bssl is
+   for Create_Missing_Dirs use "True";
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Source_Dirs use (".");
+   for Main use ("diff_fuzz_mldsa.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-O2", "-g", "-gnata", "-gnat2022");
+   end Compiler;
+
+   package Linker is
+      for Default_Switches ("Ada") use
+        ("obj/bssl_mldsa_oracle.o",
+         "/home/doc/git/sparkx509/tests/diff_fuzz/obj/bssl/libbssl_crypto.a",
+         "-lstdc++",
+         "-lpthread");
+   end Linker;
+end Diff_Fuzz_Bssl;

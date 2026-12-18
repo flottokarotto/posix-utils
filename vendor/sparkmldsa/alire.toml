@@ -1,0 +1,16 @@
+name = "sparkmldsa"
+description = "SPARK ML-DSA (FIPS 204) for SPARKTLS"
+version = "0.0.1"
+licenses = "BSD-3-Clause"
+tags = ["spark", "cryptography", "post-quantum", "ml-dsa", "dilithium", "security"]
+
+authors = ["Jon Andrew"]
+maintainers = ["Jon Andrew <jonfandrew@fastmail.com>"]
+maintainers-logins = ["docandrew"]
+
+[[depends-on]]
+gnatprove = "^16.0.0"
+[[depends-on]]
+gnat = "^16.0.0"
+[[depends-on]]
+libkeccak = "^3.0.0"

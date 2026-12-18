@@ -1,0 +1,38 @@
+library project Posix_Utils is
+
+   type Build_Mode_Type is ("debug", "release");
+   Build_Mode : Build_Mode_Type := external ("BUILD_MODE", "debug");
+
+   type Library_Type_Type is ("static", "static-pic", "relocatable");
+   Library_Type : Library_Type_Type := external ("LIBRARY_TYPE", "static");
+
+   for Languages use ("Ada", "C");
+   for Source_Dirs use ("src", "c_src");
+   for Object_Dir use "obj/" & Build_Mode & "/" & Library_Type;
+   for Library_Name use "posix_utils";
+   for Library_Dir use "lib/" & Build_Mode & "/" & Library_Type;
+   for Library_Kind use Library_Type;
+
+   package Compiler is
+      Ada_Common_Switches := ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatwl");
+      C_Common_Switches   := ("-std=c11", "-Wall", "-Wextra", "-Werror");
+
+      case Build_Mode is
+         when "debug" =>
+            for Default_Switches ("Ada") use
+              Ada_Common_Switches & ("-g", "-gnata", "-gnatVa", "-fstack-check");
+            for Default_Switches ("C") use
+              C_Common_Switches & ("-g");
+         when "release" =>
+            for Default_Switches ("Ada") use
+              Ada_Common_Switches & ("-O2");
+            for Default_Switches ("C") use
+              C_Common_Switches & ("-O2");
+      end case;
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es");
+   end Binder;
+
+end Posix_Utils;

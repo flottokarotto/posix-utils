@@ -1,0 +1,13 @@
+--  Standalone GPR config (replaces Alire-generated config)
+with "../../libkeccak/libkeccak.gpr";
+
+abstract project Sparkentropy_Config is
+   Crate_Version := "0.0.1";
+   Crate_Name := "sparkentropy";
+   Alire_Host_OS := "linux";
+   Alire_Host_Arch := external ("HOST_ARCH", "x86_64");
+   Alire_Host_Distro := "ubuntu";
+
+   type Build_Profile_Kind is ("release", "validation", "development");
+   Build_Profile : Build_Profile_Kind := "release";
+end Sparkentropy_Config;

@@ -1,0 +1,23 @@
+with "../../sparktls.gpr";
+
+project Diff_Fuzz_TLS is
+   for Create_Missing_Dirs use "True";
+   for Source_Dirs use (".", "../support");
+   for Object_Dir use "obj/ada";
+   for Exec_Dir use "bin";
+   for Main use ("diff_fuzz_tls.adb", "residue_scan_tls.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-O2", "-gnata", "-gnat2022", "-fstack-check");
+   end Compiler;
+
+   package Linker is
+      for Switches ("diff_fuzz_tls.adb") use
+        ("/home/doc/git/sparktls/tests/diff_fuzz_tls/obj/bssl/bssl_tls_oracle.o",
+         "/home/doc/git/sparktls/tests/diff_fuzz_tls/obj/bssl/libbssl_ssl.a",
+         "/home/doc/git/sparkx509/tests/diff_fuzz/obj/bssl/libbssl_crypto.a",
+         "-lstdc++",
+         "-lpthread");
+   end Linker;
+end Diff_Fuzz_TLS;

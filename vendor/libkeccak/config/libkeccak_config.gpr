@@ -1,0 +1,11 @@
+--  Standalone GPR config (replaces Alire-generated config)
+abstract project Libkeccak_Config is
+   Crate_Version := "3.0.0";
+   Crate_Name := "libkeccak";
+   Alire_Host_OS := "linux";
+   Alire_Host_Arch := external ("HOST_ARCH", "x86_64");
+   Alire_Host_Distro := "ubuntu";
+
+   type Build_Profile_Kind is ("release", "validation", "development");
+   Build_Profile : Build_Profile_Kind := "release";
+end Libkeccak_Config;

@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Pinned to ubuntu-24.04 (matching sparktls) so Alire's toolchain gcc links
+# against a glibc compatible with the flake's loader for timing / ctgrind runs.
+jobs:
+  check:
+    env:
+      ALR_NON_INTERACTIVE: "1"
+      NO_COLOR: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    name: check (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          submodules: false
+
+      - uses: DeterminateSystems/nix-installer-action@e50d5f73bfe71c2dd0aa4218de8f4afa59f8f81d # v16
+
+      - uses: alire-project/setup-alire@8398015c233537c928d12293d46c0dcecb54434c # v5
+        if: matrix.arch == 'aarch64'
+        with:
+          version: "2.1.0"
+          toolchain: "gnat_native gprbuild"
+
+      - name: Build, ACVP KATs, OpenSSL cross-check, and stack residue scan
+        run: |
+          nix develop --command bash ci/build.sh
+          nix develop --command bash ci/kat.sh
+          nix develop --command bash ci/residue.sh
+
+  timing:
+    env:
+      ALR_NON_INTERACTIVE: "1"
+      NO_COLOR: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            suite: all
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            suite: ctgrind
+    name: timing (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          submodules: false
+
+      - uses: DeterminateSystems/nix-installer-action@e50d5f73bfe71c2dd0aa4218de8f4afa59f8f81d # v16
+
+      - uses: alire-project/setup-alire@8398015c233537c928d12293d46c0dcecb54434c # v5
+        if: matrix.arch == 'aarch64'
+        with:
+          version: "2.1.0"
+          toolchain: "gnat_native gprbuild"
+
+      - name: Constant-time timing checks
+        run: nix develop --command bash ci/timing.sh "${{ matrix.suite }}"
+
+  # Proof is the local pre-commit gate (ci/proof.sh), kept manually runnable
+  # via workflow_dispatch (matching sparkmlkem).
+  proof:
+    if: github.event_name == 'workflow_dispatch'
+    env:
+      ALR_NON_INTERACTIVE: "1"
+      NO_COLOR: "1"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          submodules: false
+
+      - uses: DeterminateSystems/nix-installer-action@e50d5f73bfe71c2dd0aa4218de8f4afa59f8f81d # v16
+
+      - name: SPARK proof
+        run: nix develop --command bash ci/proof.sh

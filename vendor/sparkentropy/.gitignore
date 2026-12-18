@@ -1,0 +1,18 @@
+alire/
+config/
+obj/
+
+*.ali
+*.bexch
+*.cswi
+*.o
+*.stderr
+*.stdout
+
+entropy.bin
+raw-*.u64
+raw-*.lsb8
+
+# Keep standalone GPR config files tracked
+!config/
+!config/*_config.gpr

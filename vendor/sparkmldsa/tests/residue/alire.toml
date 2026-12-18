@@ -1,0 +1,10 @@
+name = "sparkmldsa_residue"
+version = "0.0.0"
+description = "Stack-residue gate for SPARKMLDSA"
+project-files = ["residue.gpr"]
+
+[[depends-on]]
+sparkmldsa = "*"
+
+[[pins]]
+sparkmldsa = { path = "../.." }
