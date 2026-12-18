@@ -19,6 +19,13 @@ jobs:
           version: "2.1.0"
           toolchain: "gnat_native gprbuild"
 
+      - name: Add Alire toolchain to PATH
+        run: |
+          shopt -s nullglob
+          dirs=("$HOME"/.local/share/alire/toolchains/*/bin)
+          test "${#dirs[@]}" -gt 0
+          printf '%s\n' "${dirs[@]}" >> "$GITHUB_PATH"
+
       - name: Build static debug library and run test suite
         run: |
           gnat --version && gprbuild --version
