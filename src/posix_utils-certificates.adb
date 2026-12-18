@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Ada.Characters.Handling;
 with Ada.Directories;
 with Ada.IO_Exceptions;

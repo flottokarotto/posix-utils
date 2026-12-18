@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Ada.Calendar;
 with GNAT.C_Time;
 

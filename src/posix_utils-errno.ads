@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Interfaces.C;
 
 --  Thread-safe access to errno and error message formatting via POSIX strerror_r.

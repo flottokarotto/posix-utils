@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Ada.Calendar.Conversions;
 with Interfaces;
 with Interfaces.C;

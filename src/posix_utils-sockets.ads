@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Ada.Finalization;
 with Ada.Streams;
 with GNAT.C_Time;

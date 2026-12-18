@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Interfaces.C.Strings;
 with Posix_Utils.Errno;
 with System;

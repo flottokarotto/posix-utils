@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 --  Root package for the modernized POSIX utilities library.
 package Posix_Utils is
    pragma Pure;

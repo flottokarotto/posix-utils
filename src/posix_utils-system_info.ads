@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Interfaces;
 
 --  Linux sysinfo(2) and /proc/meminfo readers (without implicit background worker tasks).

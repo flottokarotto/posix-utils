@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Ada.Strings.Unbounded;
 with Posix_Utils.Process;
 

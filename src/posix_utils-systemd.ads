@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Posix_Utils.Process;
 
 --  Decoupled wrappers for systemd (systemctl, hostnamectl, timedatectl)

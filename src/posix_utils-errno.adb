@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with GNAT.OS_Lib;
 with System;
 

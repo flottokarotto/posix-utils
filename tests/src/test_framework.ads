@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 --  Minimal assertion and test-suite reporting helper for Posix_Utils tests.
 package Test_Framework is
 

@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 with Interfaces;

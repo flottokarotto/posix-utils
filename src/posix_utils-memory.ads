@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Interfaces;
 
 --  Low-level memory operations and glibc malloc tuning (without implicit background tasks).

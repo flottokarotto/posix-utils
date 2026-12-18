@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: 0BSD */
+
 #define _GNU_SOURCE
 
 #include <arpa/inet.h>

@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with "../posix_utils.gpr";
 
 project Posix_Utils_Tests is

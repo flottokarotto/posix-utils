@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 --  Pure-Ada network and system input validators.
 package Posix_Utils.Validation is
 

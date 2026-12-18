@@ -1,3 +1,5 @@
+--  SPDX-License-Identifier: 0BSD
+
 with Ada.Directories;
 with Ada.Strings.Fixed;
 
