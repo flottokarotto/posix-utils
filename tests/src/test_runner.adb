@@ -12,12 +12,12 @@ with GNAT.OS_Lib;
 with GNAT.Sockets;
 with Interfaces;
 with Posix_Utils;
+with Posix_Utils.Certificates;
 with Posix_Utils.Errno;
 with Posix_Utils.Filesystem;
 with Posix_Utils.Inotify;
 with Posix_Utils.Memory;
 with Posix_Utils.Network;
-with Posix_Utils.OpenSSL;
 with Posix_Utils.Process;
 with Posix_Utils.Sockets;
 with Posix_Utils.System_Info;
@@ -643,40 +643,53 @@ procedure Test_Runner is
          Fail_Test ("NetworkD", Ada.Exceptions.Exception_Information (E));
    end Test_NetworkD;
 
-   procedure Test_OpenSSL is
-      CA_Key   : constant String := Temp_Dir & "/ca.key";
-      CA_Cert  : constant String := Temp_Dir & "/ca.crt";
-      Host_Key : constant String := Temp_Dir & "/host.key";
-      Host_Pub : constant String := Temp_Dir & "/host.pub";
-      Host_Crt : constant String := Temp_Dir & "/host.crt";
-      CA_Subj  : constant Posix_Utils.OpenSSL.Subject_Info :=
-        (Common_Name  => Ada.Strings.Unbounded.To_Unbounded_String ("Test Root CA"),
-         Organization => Ada.Strings.Unbounded.To_Unbounded_String ("PosixUtils"),
-         Email        => Ada.Strings.Unbounded.To_Unbounded_String ("test@example.org"));
-      Host_Subj : constant Posix_Utils.OpenSSL.Subject_Info :=
-        (Common_Name  => Ada.Strings.Unbounded.To_Unbounded_String ("device.lab.local"),
-         Organization => Ada.Strings.Unbounded.To_Unbounded_String ("PosixUtils"),
-         Email        => Ada.Strings.Unbounded.To_Unbounded_String ("device@example.org"));
-      Opts     : Posix_Utils.OpenSSL.Cert_Options;
-   begin
-      Begin_Suite ("Posix_Utils.OpenSSL");
+   procedure Test_Certificates is
+      CA_Key     : constant String := Temp_Dir & "/ca.key";
+      CA_Cert    : constant String := Temp_Dir & "/ca.crt";
+      Other_Key  : constant String := Temp_Dir & "/other_ca.key";
+      Other_Cert : constant String := Temp_Dir & "/other_ca.crt";
+      Host_Key   : constant String := Temp_Dir & "/host.key";
+      Host_Pub   : constant String := Temp_Dir & "/host.pub";
+      Host_Crt   : constant String := Temp_Dir & "/host.crt";
 
-      Posix_Utils.OpenSSL.Generate_CA
+      PQ_CA_Key  : constant String := Temp_Dir & "/pq_ca.key";
+      PQ_CA_Cert : constant String := Temp_Dir & "/pq_ca.crt";
+      PQ_Key     : constant String := Temp_Dir & "/pq_host.key";
+      PQ_Crt     : constant String := Temp_Dir & "/pq_host.crt";
+
+      CA_Subj : constant Posix_Utils.Certificates.Subject_Info :=
+        (Common_Name  => Ada.Strings.Unbounded.To_Unbounded_String ("Test Root CA"),
+         Organization => Ada.Strings.Unbounded.To_Unbounded_String ("PosixUtils"));
+      Host_Subj : constant Posix_Utils.Certificates.Subject_Info :=
+        (Common_Name  => Ada.Strings.Unbounded.To_Unbounded_String ("device.lab.local"),
+         Organization => Ada.Strings.Unbounded.To_Unbounded_String ("PosixUtils"));
+      Opts : Posix_Utils.Certificates.Cert_Options;
+   begin
+      Begin_Suite ("Posix_Utils.Certificates");
+
+      --  1. Classical ECDSA P-256 CA + signed leaf certificate
+      Posix_Utils.Certificates.Generate_CA
         (Key_Path  => CA_Key,
          Cert_Path => CA_Cert,
          Subject   => CA_Subj,
-         Days      => 30,
-         Key_Bits  => 2048);
+         Algorithm => Posix_Utils.Certificates.ECDSA_P256,
+         Days      => 30);
       Assert (Ada.Directories.Exists (CA_Key) and then Ada.Directories.Exists (CA_Cert),
-              "CA key and cert generated");
+              "ECDSA CA key and cert generated");
 
+      Posix_Utils.Certificates.Generate_CA
+        (Key_Path  => Other_Key,
+         Cert_Path => Other_Cert,
+         Subject   => CA_Subj,
+         Algorithm => Posix_Utils.Certificates.ECDSA_P256,
+         Days      => 30);
+
+      Opts.Algorithm := Posix_Utils.Certificates.ECDSA_P256;
       Opts.Days := 30;
-      Opts.Serial := 1337;
       Opts.DNS_Names.Append ("Device.Lab.Local");
-      Opts.IP_Addresses.Append ("127.0.0.1/8");
-      Opts.IP_Addresses.Append ("::1/128");
+      Opts.IPv4_Addresses.Append ("127.0.0.1/8");
 
-      Posix_Utils.OpenSSL.Generate_Signed_Cert
+      Posix_Utils.Certificates.Generate_Signed_Cert
         (CA_Key_Path  => CA_Key,
          CA_Cert_Path => CA_Cert,
          Key_Path     => Host_Key,
@@ -684,43 +697,54 @@ procedure Test_Runner is
          Subject      => Host_Subj,
          Options      => Opts);
       Assert (Ada.Directories.Exists (Host_Key) and then Ada.Directories.Exists (Host_Crt),
-              "Host key and cert generated");
+              "ECDSA host key and cert generated");
 
-      Posix_Utils.OpenSSL.Extract_Public_Key (Host_Key, Host_Pub);
+      Posix_Utils.Certificates.Extract_Public_Key (Host_Key, Host_Pub);
       Assert (Ada.Directories.Exists (Host_Pub), "Public key extracted");
 
       Assert_Equal
         ("device.lab.local",
-         Posix_Utils.OpenSSL.Get_Certificate_CN (Host_Crt),
+         Posix_Utils.Certificates.Get_Certificate_CN (Host_Crt),
          "Get_Certificate_CN");
       Assert
-        (Posix_Utils.OpenSSL.Matches_Hostname (Host_Crt, "DEVICE.lab.local"),
+        (Posix_Utils.Certificates.Matches_Hostname (Host_Crt, "DEVICE.lab.local"),
          "Matches_Hostname case-insensitive");
       Assert
-        (not Posix_Utils.OpenSSL.Matches_Hostname (Host_Crt, "other.host"),
+        (not Posix_Utils.Certificates.Matches_Hostname (Host_Crt, "other.host"),
          "Matches_Hostname rejects mismatch");
 
-      --  Verify signed cert against CA using openssl verify
-      declare
-         Args : Posix_Utils.Process.Argument_List;
-         Out_Txt : Ada.Strings.Unbounded.Unbounded_String;
-      begin
-         Args.Append ("verify");
-         Args.Append ("-CAfile");
-         Args.Append (CA_Cert);
-         Args.Append (Host_Crt);
-         Out_Txt := Ada.Strings.Unbounded.To_Unbounded_String
-           (Posix_Utils.Process.Run ("openssl", Args));
-         Assert
-           (Ada.Strings.Fixed.Index (Ada.Strings.Unbounded.To_String (Out_Txt), "OK") /= 0,
-            "openssl verify confirms signature");
-      end;
+      Assert
+        (Posix_Utils.Certificates.Verify_Signed_By_CA (Host_Crt, CA_Cert),
+         "SPARKTLS verifies ECDSA leaf signature against issuing CA");
+      Assert
+        (not Posix_Utils.Certificates.Verify_Signed_By_CA (Host_Crt, Other_Cert),
+         "SPARKTLS rejects unrelated CA");
 
-      Pass_Test ("CA generation, signed cert with SANs, public key, CN check, verify");
+      --  2. Post-Quantum ML-DSA-65 CA + signed leaf certificate
+      Posix_Utils.Certificates.Generate_CA
+        (Key_Path  => PQ_CA_Key,
+         Cert_Path => PQ_CA_Cert,
+         Subject   => CA_Subj,
+         Algorithm => Posix_Utils.Certificates.ML_DSA_65,
+         Days      => 30);
+
+      Opts.Algorithm := Posix_Utils.Certificates.ML_DSA_65;
+      Posix_Utils.Certificates.Generate_Signed_Cert
+        (CA_Key_Path  => PQ_CA_Key,
+         CA_Cert_Path => PQ_CA_Cert,
+         Key_Path     => PQ_Key,
+         Cert_Path    => PQ_Crt,
+         Subject      => Host_Subj,
+         Options      => Opts);
+      Assert
+        (Posix_Utils.Certificates.Verify_Signed_By_CA (PQ_Crt, PQ_CA_Cert),
+         "SPARKTLS verifies ML-DSA-65 leaf signature against PQ CA");
+
+      Pass_Test ("ECDSA P-256 & ML-DSA-65 CA/cert gen, SANs, CN check, signature verify");
    exception
       when E : others =>
-         Fail_Test ("OpenSSL", Ada.Exceptions.Exception_Information (E));
-   end Test_OpenSSL;
+         Fail_Test ("Certificates", Ada.Exceptions.Exception_Information (E));
+   end Test_Certificates;
 
 begin
    Ensure_Temp_Dir;
@@ -736,7 +760,7 @@ begin
    Test_System_Info;
    Test_Validation;
    Test_NetworkD;
-   Test_OpenSSL;
+   Test_Certificates;
 
    Cleanup_Temp_Dir;
    Ada.Command_Line.Set_Exit_Status

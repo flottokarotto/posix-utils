@@ -4,7 +4,7 @@
 --  scenario variable names, no tasking variant, no RISC-V targets.
 
 with "config/sparkmlkem_config.gpr";
-with "libkeccak.gpr";
+with "../libkeccak/libkeccak.gpr";
 library project SPARKMLKEM is
 
    for Library_Name use "sparkmlkem";

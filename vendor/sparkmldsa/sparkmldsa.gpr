@@ -4,7 +4,7 @@
 --  and GNATprove 16 with COLIBRI.
 
 with "config/sparkmldsa_config.gpr";
-with "libkeccak.gpr";
+with "../libkeccak/libkeccak.gpr";
 library project SPARKMLDSA is
 
    for Library_Name use "sparkmldsa";

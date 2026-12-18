@@ -79,7 +79,7 @@ commit_subject = "Merge pull request #4 from docandrew/feat/pre-beta-hardening"
 version = "0.0.1"
 license = "Apache-2.0"
 depends_on = ["libkeccak"]
-notes = "Standalone config/sparkmlkem_config.gpr generated for Alire-free gprbuild."
+notes = "Standalone config/sparkmlkem_config.gpr generated for Alire-free gprbuild; relative ../libkeccak/libkeccak.gpr path used."
 
 [[dependencies]]
 name = "sparkmldsa"
@@ -94,7 +94,7 @@ commit_subject = "Merge pull request #2 from docandrew/feat/pre-beta-hardening"
 version = "0.0.1"
 license = "BSD-3-Clause"
 depends_on = ["libkeccak"]
-notes = "Standalone config/sparkmldsa_config.gpr generated for Alire-free gprbuild."
+notes = "Standalone config/sparkmldsa_config.gpr generated for Alire-free gprbuild; relative ../libkeccak/libkeccak.gpr path used."
 
 [[dependencies]]
 name = "sparkentropy"
@@ -109,7 +109,7 @@ commit_subject = "Merge pull request #5 from docandrew/feat/pre-beta-hardening"
 version = "0.0.1"
 license = "BSD-3-Clause"
 depends_on = ["libkeccak"]
-notes = "Standalone config/sparkentropy_config.gpr generated for Alire-free gprbuild."
+notes = "Standalone config/sparkentropy_config.gpr generated for Alire-free gprbuild; converted to library project for static/relocatable builds."
 
 [[dependencies]]
 name = "sparknacl"

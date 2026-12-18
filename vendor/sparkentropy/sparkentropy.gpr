@@ -1,6 +1,14 @@
 with "config/sparkentropy_config.gpr";
 
-project SPARKEntropy is
+library project SPARKEntropy is
+   for Library_Name use "sparkentropy";
+   for Library_Dir use "lib";
+
+   type Library_Type_Type is ("relocatable", "static", "static-pic");
+   Library_Type : Library_Type_Type :=
+     external ("SPARKENTROPY_LIBRARY_TYPE", external ("LIBRARY_TYPE", "static"));
+   for Library_Kind use Library_Type;
+
    type Host_Arch_Type is ("x86_64", "aarch64", "unsupported");
    Host_Arch : Host_Arch_Type :=
      external ("SPARKENTROPY_HOST_ARCH", "x86_64");
