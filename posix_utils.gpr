@@ -1,7 +1,13 @@
+with "vendor/sparktls/sparktls.gpr";
+with "vendor/sparktls_pki.gpr";
+
 library project Posix_Utils is
 
+   Version := "0.1.0";
+
    type Build_Mode_Type is ("debug", "release");
-   Build_Mode : Build_Mode_Type := external ("BUILD_MODE", "debug");
+   Build_Mode : Build_Mode_Type :=
+     external ("POSIX_UTILS_BUILD_MODE", external ("BUILD_MODE", "debug"));
 
    type Library_Type_Type is ("static", "static-pic", "relocatable");
    Library_Type : Library_Type_Type := external ("LIBRARY_TYPE", "static");
@@ -10,29 +16,35 @@ library project Posix_Utils is
    for Source_Dirs use ("src", "c_src");
    for Object_Dir use "obj/" & Build_Mode & "/" & Library_Type;
    for Library_Name use "posix_utils";
+   for Library_Version use "lib" & Project'Library_Name & ".so." & Version;
    for Library_Dir use "lib/" & Build_Mode & "/" & Library_Type;
    for Library_Kind use Library_Type;
+   for Create_Missing_Dirs use "True";
 
    package Compiler is
-      Ada_Common_Switches := ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatwl");
-      C_Common_Switches   := ("-std=c11", "-Wall", "-Wextra", "-Werror");
+      Ada_Base_Switches := ("-gnat2022", "-gnatwa", "-gnatwl");
+      C_Base_Switches   := ("-std=c11", "-Wall", "-Wextra");
 
       case Build_Mode is
          when "debug" =>
             for Default_Switches ("Ada") use
-              Ada_Common_Switches & ("-g", "-gnata", "-gnatVa", "-fstack-check");
+              Ada_Base_Switches & ("-gnatwe", "-g", "-gnata", "-gnatVa", "-fstack-check");
             for Default_Switches ("C") use
-              C_Common_Switches & ("-g");
+              C_Base_Switches & ("-Werror", "-g");
          when "release" =>
             for Default_Switches ("Ada") use
-              Ada_Common_Switches & ("-O2");
+              Ada_Base_Switches & ("-O2");
             for Default_Switches ("C") use
-              C_Common_Switches & ("-O2");
+              C_Base_Switches & ("-O2");
       end case;
    end Compiler;
 
    package Binder is
       for Switches ("Ada") use ("-Es");
    end Binder;
+
+   package Install is
+      for Artifacts (".") use ("LICENSE", "README.md", "CHANGELOG.md");
+   end Install;
 
 end Posix_Utils;

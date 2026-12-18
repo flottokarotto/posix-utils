@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Alire and GNAT 16 toolchain
+        uses: alire-project/setup-alire@v4
+        with:
+          toolchain: gnat_native^16.0,gprbuild
+
+      - name: Build static debug library and run test suite
+        run: |
+          gprbuild -p -j0 -P tests/posix_utils_tests.gpr
+          ./tests/bin/test_runner
+
+      - name: Build relocatable release library
+        run: |
+          gprclean -r -P posix_utils.gpr
+          gprbuild -p -j0 -P posix_utils.gpr -XLIBRARY_TYPE=relocatable -XPOSIX_UTILS_BUILD_MODE=release

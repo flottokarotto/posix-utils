@@ -5,7 +5,7 @@ A modern, self-contained Ada 2022 GPR library providing safe, typed bindings for
 ## Key Features
 
 - **Pure Ada 2022 + Minimal C11 Shim**: Compiles cleanly with `-gnat2022 -gnatwa -gnatwe` and `-std=c11 -Wall -Wextra -Werror`.
-- **Zero External Crate Dependencies**: Standalone GPR build (`posix_utils.gpr`) with no Alire or third-party framework coupling.
+- **Self-Contained GPR Build**: Integrates the vendored SPARKTLS/SPARKx509/SPARKTLSCrypto-Lite PKI stack directly via `posix_utils.gpr` with no external Alire network fetch or `openssl` binary required.
 - **RAII Resource Management**: `Posix_Utils.Sockets.Socket_Type` and `Posix_Utils.Inotify.Watcher` derive from `Ada.Finalization.Limited_Controlled`, automatically closing file descriptors on scope exit.
 - **Deterministic Initialization**: No implicit elaboration-time background tasks.
 - **Thread-Safe & Reentrant**: Per-instance `Watcher` handles, `strerror_r`, `getpwnam_r`/`getgrnam_r`, and aligned `CMSG_SPACE` timestamp buffers.
@@ -28,7 +28,7 @@ A modern, self-contained Ada 2022 GPR library providing safe, typed bindings for
 | `Posix_Utils.Validation` | Pure-Ada IPv4/IPv6/CIDR/hostname/email/timezone validators |
 | `Posix_Utils.SystemD` | Safe `systemctl`, `hostnamectl`, and `timedatectl` wrappers |
 | `Posix_Utils.SystemD.NetworkD` | `.network` configuration file reader/writer and networkd restart helper |
-| `Posix_Utils.OpenSSL` | Safe `openssl` CLI helpers for RSA keys, CAs, SAN-enabled certs, and CN extraction |
+| `Posix_Utils.Certificates` | Pure-Ada/SPARK X.509 CA/leaf cert generation (ECDSA P-256/P-384, Ed25519, ML-DSA), CN/SAN checks, and signature verification via SPARKTLS |
 
 ## Building & Testing
 
@@ -39,8 +39,11 @@ gprbuild -p -P posix_utils.gpr
 
 ### Build Relocatable Library (Release)
 ```sh
-gprbuild -p -P posix_utils.gpr -XLIBRARY_TYPE=relocatable -XBUILD_MODE=release
+gprclean -r -P posix_utils.gpr
+gprbuild -p -j0 -P posix_utils.gpr -XLIBRARY_TYPE=relocatable -XBUILD_MODE=release
 ```
+
+> **Note:** `POSIX_UTILS_BUILD_MODE` (with fallback `BUILD_MODE`) and standard `LIBRARY_TYPE` (`static`, `static-pic`, `relocatable`) scenario variables are supported across `posix_utils` and all vendored subprojects. When switching between `static` and `relocatable`, run `gprclean -r -P posix_utils.gpr` first so vendored subproject object directories are rebuilt cleanly for the target library type.
 
 ### Build & Run Test Suite
 ```sh
@@ -48,11 +51,10 @@ gprbuild -p -P tests/posix_utils_tests.gpr
 ./tests/bin/test_runner
 ```
 
-### Build Vendored SPARKTLS Stack (Optional)
-Vendored TLS/crypto crates (`SPARKTLS` with `SPARKTLSCrypto-Lite` as drop-in) are tracked in [`vendor/manifest.toml`](vendor/manifest.toml) and build without Alire:
+### Build Vendored SPARKTLS Stack Standalone (Optional)
+Vendored TLS/crypto crates (`SPARKTLS` with `SPARKTLSCrypto-Lite` as drop-in) are tracked in [`vendor/manifest.toml`](vendor/manifest.toml) and built automatically by `posix_utils.gpr`, or standalone without Alire:
 ```sh
-GPR_PROJECT_PATH="$PWD/vendor/libkeccak:$PWD/vendor/sparknacl:$PWD/vendor/sparkx509:$PWD/vendor/sparktlscrypto:$PWD/vendor/sparkmlkem:$PWD/vendor/sparkmldsa:$PWD/vendor/sparkentropy:$PWD/vendor/sparktls" \
-  gprbuild -p -P vendor/sparktls/sparktls.gpr
+gprbuild -p -P vendor/sparktls_pki.gpr
 ```
 
 ## Usage Examples
@@ -118,10 +120,9 @@ end;
 ## Dependencies & Licenses
 
 ### Core Library (`posix_utils`)
-- **External Ada/C Crate Dependencies:** None (`0` external crates).
 - **Build Toolchain:** Ada 2022 (`gnat`), C11 (`gcc`), `gprbuild`, and standard Linux/POSIX `libc`.
+- **Bundled Ada/SPARK Dependencies (`vendor/`):** `sparktls`, `sparktlscrypto` (`SPARKTLSCrypto-Lite`), `sparkx509`, `sparkmlkem`, `sparkmldsa`, `sparkentropy`, `sparknacl`, `libkeccak`.
 - **Optional Runtime CLI Tools:**
-  - `openssl` (for `Posix_Utils.OpenSSL`)
   - `systemctl`, `hostnamectl`, `timedatectl` (for `Posix_Utils.SystemD` and `Posix_Utils.SystemD.NetworkD`)
 
 ### Vendored Dependencies (`vendor/`)
