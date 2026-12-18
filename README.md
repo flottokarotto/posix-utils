@@ -6,7 +6,7 @@ A modern, self-contained Ada 2022 GPR library providing safe, typed bindings for
 
 - **Pure Ada 2022 + Minimal C11 Shim**: Compiles cleanly with `-gnat2022 -gnatwa -gnatwe` and `-std=c11 -Wall -Wextra -Werror`.
 - **Self-Contained GPR Build**: Integrates the vendored SPARKTLS/SPARKx509/SPARKTLSCrypto-Lite PKI stack directly via `posix_utils.gpr` with no external Alire network fetch or `openssl` binary required.
-- **RAII Resource Management**: `Posix_Utils.Sockets.Socket_Type` and `Posix_Utils.Inotify.Watcher` derive from `Ada.Finalization.Limited_Controlled`, automatically closing file descriptors on scope exit.
+- **Flexible Resource Management**: `Posix_Utils.Sockets.Socket_Type` is a non-limited value handle that freely outlives local scopes (e.g., returned from factory functions or stored in containers) with explicit `Close`, paired with an optional RAII `Posix_Utils.Sockets.Scoped_Socket` (`Limited_Controlled`) guard; `Posix_Utils.Inotify.Watcher` uses `Limited_Controlled` RAII to close its descriptor automatically on scope exit.
 - **Deterministic Initialization**: No implicit elaboration-time background tasks.
 - **Thread-Safe & Reentrant**: Per-instance `Watcher` handles, `strerror_r`, `getpwnam_r`/`getgrnam_r`, and aligned `CMSG_SPACE` timestamp buffers.
 - **Command-Injection Safe**: Subprocesses execute directly via `fork` + `execvp` (`Posix_Utils.Process.Spawn`/`Run`) with dual-pipe `poll` capture and no shell interpolation.
@@ -22,7 +22,7 @@ A modern, self-contained Ada 2022 GPR library providing safe, typed bindings for
 | `Posix_Utils.Process` | UID/GID queries, CERT POS37-C `Drop_Privileges_Permanent`, `Daemonize`, `Spawn`/`Run` (use `GNAT.OS_Lib`/`GNAT.Sockets` for PID/hostname) |
 | `Posix_Utils.Filesystem` | `statvfs` disk space, `/proc/mounts` parser & `Is_Mount_Point`, `Change_Ownership` |
 | `Posix_Utils.Network` | Interface index (`if_nametoindex`), sysfs MAC address, `getifaddrs` IPv4/IPv6 CIDR queries |
-| `Posix_Utils.Sockets` | RAII `AF_UNIX`/`AF_INET`/`AF_INET6`/`AF_PACKET` sockets, `SO_TIMESTAMPNS`, `GNAT.Sockets` handoff, generic `Typed_IO` |
+| `Posix_Utils.Sockets` | Non-limited `AF_UNIX`/`AF_INET`/`AF_INET6`/`AF_PACKET` sockets (`Socket_Type`), optional RAII `Scoped_Socket`, `SO_TIMESTAMPNS`, `GNAT.Sockets` interop, generic `Typed_IO` |
 | `Posix_Utils.Inotify` | Multi-instance RAII Linux `inotify` watcher with `poll` timeout |
 | `Posix_Utils.System_Info` | `sysinfo(2)` wrapper and `/proc/meminfo` parser |
 | `Posix_Utils.Validation` | Pure-Ada IPv4/IPv6/CIDR/hostname/email/timezone validators |
@@ -81,21 +81,25 @@ begin
 end;
 ```
 
-### RAII Unix Socket with `SO_TIMESTAMPNS`
+### Unix Socket with `SO_TIMESTAMPNS` (Non-Limited Handle & Optional RAII Guard)
 ```ada
 declare
    Sock   : Posix_Utils.Sockets.Socket_Type;
+   Guard  : Posix_Utils.Sockets.Scoped_Socket; -- Optional RAII auto-close
    Buf    : Ada.Streams.Stream_Element_Array (1 .. 256);
    Last   : Ada.Streams.Stream_Element_Offset;
    TS     : GNAT.C_Time.timespec;
    Has_TS : Boolean;
 begin
    Sock.Open_Unix_Datagram;
+   Guard.Adopt (Sock); -- Ensures Close on error/early exit
    Sock.Bind_Unix ("/tmp/example.sock");
    Sock.Set_Timestamp_Ns (True);
    Sock.Set_Receive_Timeout (1.0);
    Sock.Receive_With_Timestamp (Buf, Last, TS, Has_TS);
-end; -- Automatically closed on scope exit
+   --  To keep Sock open after this scope, call: Sock := Guard.Release;
+   --  (and Sock.Close when finally done). Otherwise Guard closes it here.
+end;
 ```
 
 ### Inotify Directory Watcher

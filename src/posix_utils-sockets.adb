@@ -98,29 +98,15 @@ package body Posix_Utils.Sockets is
       end if;
    end Raise_IO_Error;
 
-   overriding procedure Finalize (Self : in out Socket_Type) is
-   begin
-      if Self.FD >= 0 then
-         declare
-            Ignored : constant Interfaces.C.int := C_Socket_Close (Self.FD);
-            pragma Unreferenced (Ignored);
-         begin
-            Self.FD := -1;
-         end;
-      end if;
-   end Finalize;
-
    procedure Open
-     (Self     : in out Socket_Type;
+     (Self     : out Socket_Type;
       Domain   : Domain_Type;
       Kind     : Socket_Kind;
       Protocol : Interfaces.Unsigned_16 := 0)
    is
       New_FD : Interfaces.C.int;
    begin
-      if Self.FD >= 0 then
-         Close (Self);
-      end if;
+      Self := No_Socket;
 
       New_FD := C_Socket_Open
         (Domain_Idx => Domain_Type'Pos (Domain),
@@ -134,18 +120,18 @@ package body Posix_Utils.Sockets is
       Self.FD := New_FD;
    end Open;
 
-   procedure Open_Unix_Stream (Self : in out Socket_Type) is
+   procedure Open_Unix_Stream (Self : out Socket_Type) is
    begin
       Open (Self, AF_UNIX, SOCK_STREAM);
    end Open_Unix_Stream;
 
-   procedure Open_Unix_Datagram (Self : in out Socket_Type) is
+   procedure Open_Unix_Datagram (Self : out Socket_Type) is
    begin
       Open (Self, AF_UNIX, SOCK_DGRAM);
    end Open_Unix_Datagram;
 
    procedure Open_Packet_Raw
-     (Self       : in out Socket_Type;
+     (Self       : out Socket_Type;
       Ether_Type : Interfaces.Unsigned_16)
    is
    begin
@@ -174,6 +160,28 @@ package body Posix_Utils.Sockets is
          raise Socket_Error with Errno.Format_Error ("close() failed");
       end if;
    end Close;
+
+   function From_FD (FD : Integer) return Socket_Type is
+   begin
+      if FD < 0 then
+         raise Invalid_Argument with "File descriptor must be non-negative";
+      end if;
+      return (FD => Interfaces.C.int (FD));
+   end From_FD;
+
+   function From_GNAT (Socket : GNAT.Sockets.Socket_Type) return Socket_Type is
+   begin
+      return From_FD (GNAT.Sockets.To_C (Socket));
+   end From_GNAT;
+
+   function Release_FD (Self : in out Socket_Type) return Integer is
+      FD : Integer;
+   begin
+      Require_Open (Self);
+      FD := Integer (Self.FD);
+      Self.FD := -1;
+      return FD;
+   end Release_FD;
 
    function As_GNAT (Self : Socket_Type) return GNAT.Sockets.Socket_Type is
    begin
@@ -230,13 +238,11 @@ package body Posix_Utils.Sockets is
       end if;
    end Listen;
 
-   procedure Accept_Connection (Self : Socket_Type; Client : in out Socket_Type) is
+   procedure Accept_Connection (Self : Socket_Type; Client : out Socket_Type) is
       New_FD : Interfaces.C.int;
    begin
+      Client := No_Socket;
       Require_Open (Self);
-      if Client.FD >= 0 then
-         Close (Client);
-      end if;
       New_FD := C_Socket_Accept (Self.FD);
       if New_FD < 0 then
          Raise_IO_Error ("accept4() failed");
@@ -476,5 +482,60 @@ package body Posix_Utils.Sockets is
       end Receive;
 
    end Typed_IO;
+
+   package body Scoped is
+
+      function Make (Socket : Socket_Type) return Guard_Type is
+      begin
+         return G : Guard_Type do
+            G.Sock := Socket;
+         end return;
+      end Make;
+
+      procedure Adopt (Self : in out Guard_Type; Socket : Socket_Type) is
+      begin
+         if Self.Sock.Is_Open and then Self.Sock /= Socket then
+            Close (Self.Sock);
+         end if;
+         Self.Sock := Socket;
+      end Adopt;
+
+      function Get (Self : Guard_Type) return Socket_Type is
+      begin
+         return Self.Sock;
+      end Get;
+
+      function Is_Open (Self : Guard_Type) return Boolean is
+      begin
+         return Self.Sock.Is_Open;
+      end Is_Open;
+
+      procedure Close (Self : in out Guard_Type) is
+      begin
+         if Self.Sock.Is_Open then
+            Close (Self.Sock);
+         end if;
+      end Close;
+
+      function Release (Self : in out Guard_Type) return Socket_Type is
+         Result : constant Socket_Type := Self.Sock;
+      begin
+         Self.Sock := No_Socket;
+         return Result;
+      end Release;
+
+      overriding procedure Finalize (Self : in out Guard_Type) is
+      begin
+         if Self.Sock.Is_Open then
+            begin
+               Close (Self.Sock);
+            exception
+               when others =>
+                  Self.Sock := No_Socket;
+            end;
+         end if;
+      end Finalize;
+
+   end Scoped;
 
 end Posix_Utils.Sockets;

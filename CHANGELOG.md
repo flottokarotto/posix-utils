@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Posix_Utils.Process`: UID/GID queries, CERT POS37-C `Drop_Privileges_Permanent`, `Daemonize`, and shell-injection-free `Spawn`/`Run`/`Run_Shell` via `fork`/`execvp`/`poll`.
 - `Posix_Utils.Filesystem`: `statvfs` disk space info, `/proc/mounts` parser with octal unescaping & `Is_Mount_Point`, and `Change_Ownership` (by name or ID, optional recursive traversal).
 - `Posix_Utils.Network`: interface index (`if_nametoindex`), sysfs MAC address, and `getifaddrs` IPv4/IPv6 CIDR address queries.
-- `Posix_Utils.Sockets`: RAII (`Limited_Controlled`) sockets for `AF_UNIX`, `AF_INET`, `AF_INET6`, and `AF_PACKET`, kernel `SO_TIMESTAMPNS` receive, `GNAT.Sockets` handoff (`As_GNAT`/`Release_To_GNAT`), and generic `Typed_IO`.
+- `Posix_Utils.Sockets`: non-limited tagged `Socket_Type` handle (`No_Socket`, `From_FD`/`Release_FD`, `From_GNAT`/`As_GNAT`/`Release_To_GNAT`) plus optional RAII `Scoped_Socket` (`Make_Scoped`, `Adopt`, `Get`, `Release`) for `AF_UNIX`, `AF_INET`, `AF_INET6`, and `AF_PACKET`, kernel `SO_TIMESTAMPNS` receive, and generic `Typed_IO`.
 - `Posix_Utils.Inotify`: multi-instance RAII Linux `inotify` directory/file watcher with `poll` timeout.
 - `Posix_Utils.System_Info`: `sysinfo(2)` wrapper and `/proc/meminfo` parser.
 - `Posix_Utils.Validation`: pure-Ada validators for IPv4, IPv4 CIDR, IPv6, IPv6 CIDR, RFC 1123 hostnames, email addresses, and timezones.

@@ -368,41 +368,62 @@ procedure Test_Runner is
    procedure Test_Sockets is
       Stream_Path : constant String := Temp_Dir & "/stream.sock";
       Dgram_Path  : constant String := Temp_Dir & "/dgram.sock";
+
+      function Connect_Outside_Scope (Path : String) return Posix_Utils.Sockets.Socket_Type is
+         S : Posix_Utils.Sockets.Socket_Type;
+      begin
+         S.Open_Unix_Stream;
+         S.Connect_Unix (Path);
+         return S; -- Survives function scope exit (non-limited handle)
+      end Connect_Outside_Scope;
    begin
       Begin_Suite ("Posix_Utils.Sockets");
 
-      --  1. Unix stream client/server + Send_All / Receive + Timeout_Error + As_GNAT/Release
+      --  1. Unix stream client/server + Send_All / Receive + Timeout_Error + As_GNAT/From_GNAT/Release
       declare
-         Server : Posix_Utils.Sockets.Socket_Type;
-         Client : Posix_Utils.Sockets.Socket_Type;
-         Peer   : Posix_Utils.Sockets.Socket_Type;
-         Payload : constant Ada.Streams.Stream_Element_Array (1 .. 5) :=
+         Server       : Posix_Utils.Sockets.Socket_Type;
+         Server_Guard : Posix_Utils.Sockets.Scoped_Socket;
+         Client       : Posix_Utils.Sockets.Socket_Type;
+         Peer         : Posix_Utils.Sockets.Socket_Type;
+         Peer_Guard   : Posix_Utils.Sockets.Scoped_Socket;
+         Payload      : constant Ada.Streams.Stream_Element_Array (1 .. 5) :=
            [10, 20, 30, 40, 50];
-         Buf    : Ada.Streams.Stream_Element_Array (1 .. 16);
-         Last   : Ada.Streams.Stream_Element_Offset;
-         Timed_Out : Boolean := False;
+         Buf          : Ada.Streams.Stream_Element_Array (1 .. 16);
+         Last         : Ada.Streams.Stream_Element_Offset;
+         Timed_Out    : Boolean := False;
       begin
          Server.Open_Unix_Stream;
-         Assert (Server.Is_Open, "Server socket open");
+         Server_Guard.Adopt (Server);
+         Assert (Server.Is_Open and then Server_Guard.Is_Open, "Server socket open");
          Server.Bind_Unix (Stream_Path);
          Server.Listen (4);
 
-         Client.Open_Unix_Stream;
-         Client.Connect_Unix (Stream_Path);
+         Client := Connect_Outside_Scope (Stream_Path);
+         Assert (Client.Is_Open, "Returned Socket_Type stays open outside inner scope");
 
          Server.Accept_Connection (Peer);
+         Peer_Guard.Adopt (Peer);
          Assert (Peer.Is_Open, "Accepted peer socket open");
 
-         --  Check As_GNAT returns valid GNAT socket
+         --  Round-trip Release_FD / From_FD and As_GNAT / From_GNAT
          declare
-            GS : constant GNAT.Sockets.Socket_Type := Peer.As_GNAT;
+            Raw_FD_Val : constant Integer := Client.Release_FD;
+            GS         : GNAT.Sockets.Socket_Type;
+            Via_GNAT   : Posix_Utils.Sockets.Socket_Type;
          begin
-            Assert (GNAT.Sockets.To_C (GS) = Peer.Raw_FD, "As_GNAT preserves FD");
+            Assert (not Client.Is_Open, "Release_FD detaches handle without closing");
+            Client := Posix_Utils.Sockets.From_FD (Raw_FD_Val);
+            Assert (Client.Raw_FD = Raw_FD_Val, "From_FD restores handle");
+
+            GS := Client.As_GNAT;
+            Via_GNAT := Posix_Utils.Sockets.From_GNAT (GS);
+            Assert (Via_GNAT.Raw_FD = Client.Raw_FD, "From_GNAT preserves FD");
+            Client := Via_GNAT;
          end;
 
          Client.Send_All (Payload);
          Peer.Receive (Buf, Last);
-         Assert (Last = 5, "Received 5 bytes");
+         Assert (Last = 5, "Received 5 bytes from scope-escaped Socket_Type");
          Assert (Buf (1 .. 5) = Payload, "Payload matches");
 
          --  Test Timeout_Error
@@ -422,9 +443,62 @@ procedure Test_Runner is
             Assert (not Client.Is_Open, "Released socket is no longer owned");
             GNAT.Sockets.Close_Socket (GS);
          end;
+
+         --  2. Scoped_Socket closes automatically on scope exit -> peer observes EOF
+         declare
+            Scoped_Peer : Posix_Utils.Sockets.Socket_Type;
+            Peer2_Guard : Posix_Utils.Sockets.Scoped_Socket;
+         begin
+            declare
+               C     : Posix_Utils.Sockets.Socket_Type;
+               Guard : Posix_Utils.Sockets.Scoped_Socket :=
+                 Posix_Utils.Sockets.Make_Scoped (Posix_Utils.Sockets.No_Socket);
+            begin
+               C.Open_Unix_Stream;
+               C.Connect_Unix (Stream_Path);
+               Guard.Adopt (C);
+               Assert (Guard.Is_Open, "Scoped_Socket adopted connection");
+               Server.Accept_Connection (Scoped_Peer);
+               Peer2_Guard.Adopt (Scoped_Peer);
+            end; -- Guard finalizes here and closes C
+
+            Scoped_Peer.Set_Receive_Timeout (1.0);
+            Scoped_Peer.Receive (Buf, Last);
+            Assert (Last = Buf'First - 1, "Scoped_Socket auto-closed client on scope exit (EOF)");
+         end;
+
+         --  3. Scoped_Socket.Release transfers ownership out of scope
+         declare
+            Released_Client : Posix_Utils.Sockets.Socket_Type;
+            Released_Peer   : Posix_Utils.Sockets.Socket_Type;
+            Peer3_Guard     : Posix_Utils.Sockets.Scoped_Socket;
+            Tag_Data        : constant Ada.Streams.Stream_Element_Array (1 .. 3) := [77, 88, 99];
+         begin
+            declare
+               C     : Posix_Utils.Sockets.Socket_Type;
+               Guard : Posix_Utils.Sockets.Scoped_Socket;
+            begin
+               C.Open_Unix_Stream;
+               C.Connect_Unix (Stream_Path);
+               Guard.Adopt (C);
+               Server.Accept_Connection (Released_Peer);
+               Peer3_Guard.Adopt (Released_Peer);
+               Released_Client := Guard.Release;
+               Assert (not Guard.Is_Open, "Guard is empty after Release");
+            end; -- Guard finalizes as no-op
+
+            Assert (Released_Client.Is_Open, "Released client stays open outside scope");
+            Released_Client.Send_All (Tag_Data);
+            Released_Peer.Set_Receive_Timeout (1.0);
+            Released_Peer.Receive (Buf, Last);
+            Assert (Last = 3 and then Buf (1 .. 3) = Tag_Data,
+                    "Released client still transmits data after Guard scope exit");
+            Released_Client.Close;
+            Assert (not Released_Client.Is_Open, "Explicit Close marks socket closed");
+         end;
       end;
 
-      --  2. Unix datagram with SO_TIMESTAMPNS and Typed_IO
+      --  4. Unix datagram with SO_TIMESTAMPNS and Typed_IO
       declare
          type Test_Msg is record
             Seq   : Interfaces.Unsigned_64;
@@ -432,19 +506,23 @@ procedure Test_Runner is
          end record;
          package Msg_IO is new Posix_Utils.Sockets.Typed_IO (Test_Msg);
 
-         Rx : Posix_Utils.Sockets.Socket_Type;
-         Tx : Posix_Utils.Sockets.Socket_Type;
+         Rx       : Posix_Utils.Sockets.Socket_Type;
+         Tx       : Posix_Utils.Sockets.Socket_Type;
+         Rx_Guard : Posix_Utils.Sockets.Scoped_Socket;
+         Tx_Guard : Posix_Utils.Sockets.Scoped_Socket;
          Sent_Msg : constant Test_Msg := (Seq => 42, Value => -99);
          Recv_Msg : Test_Msg;
          TS       : GNAT.C_Time.timespec;
          Has_TS   : Boolean := False;
       begin
          Rx.Open_Unix_Datagram;
+         Rx_Guard.Adopt (Rx);
          Rx.Bind_Unix (Dgram_Path);
          Rx.Set_Timestamp_Ns (True);
          Rx.Set_Receive_Timeout (1.0);
 
          Tx.Open_Unix_Datagram;
+         Tx_Guard.Adopt (Tx);
          Tx.Connect_Unix (Dgram_Path);
 
          Msg_IO.Send (Tx, Sent_Msg);
@@ -454,7 +532,7 @@ procedure Test_Runner is
          Assert (TS.tv_sec > 1_700_000_000, "Kernel timestamp seconds plausible");
       end;
 
-      Pass_Test ("Unix stream, timeout, GNAT handoff, SO_TIMESTAMPNS, Typed_IO");
+      Pass_Test ("Non-limited Socket_Type, Scoped_Socket RAII/Release, FD/GNAT interop, SO_TIMESTAMPNS, Typed_IO");
    exception
       when E : others =>
          Fail_Test ("Sockets", Ada.Exceptions.Exception_Information (E));

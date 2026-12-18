@@ -207,6 +207,8 @@ procedure Privileged_Test_Runner is
       Lo_Idx     : Posix_Utils.Network.Net_Device_Index;
       Rx         : Posix_Utils.Sockets.Socket_Type;
       Tx         : Posix_Utils.Sockets.Socket_Type;
+      Rx_Guard   : Posix_Utils.Sockets.Scoped_Socket;
+      Tx_Guard   : Posix_Utils.Sockets.Scoped_Socket;
       Frame      : Ada.Streams.Stream_Element_Array (1 .. 60) := [others => 0];
       Tag        : constant String := "POSIX_UTILS_RAW";
       Buf        : Ada.Streams.Stream_Element_Array (1 .. 128);
@@ -218,11 +220,13 @@ procedure Privileged_Test_Runner is
       Lo_Idx := Posix_Utils.Network.Get_Device_Index ("lo");
 
       Rx.Open_Packet_Raw (Ether_Type => Ether_Test);
+      Rx_Guard.Adopt (Rx);
       Rx.Bind_Packet (If_Index => Lo_Idx, Ether_Type => Ether_Test);
       Rx.Set_Timestamp_Ns (True);
       Rx.Set_Receive_Timeout (2.0);
 
       Tx.Open_Packet_Raw (Ether_Type => Ether_Test);
+      Tx_Guard.Adopt (Tx);
       Tx.Bind_Packet (If_Index => Lo_Idx, Ether_Type => Ether_Test);
 
       Frame (13) := 16#88#;
